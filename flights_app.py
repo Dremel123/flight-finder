@@ -251,6 +251,7 @@ def main():
         QMessageBox.information(None, "Flight Finder", "Flight Finder is already open.")
         return
     backend = Backend()
+    app.aboutToQuit.connect(ff.CANCEL.set)  # Closing mid-search: stop the scan threads, or the process lingers until the scan ends
     sys.stdout = LogStream(backend)
     if sys.stderr is None:  # Windowed app on Windows has no stderr: send warnings to the search log
         sys.stderr = sys.stdout

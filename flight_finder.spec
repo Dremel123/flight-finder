@@ -12,4 +12,4 @@ exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="flight-finder", conso
 coll = COLLECT(exe, a.binaries, a.datas, name="flight-finder")
 if sys.platform == "darwin":
     app = BUNDLE(coll, name="Flight Finder.app", icon=icon, bundle_identifier="app.flightfinder",
-                 info_plist={"NSHighResolutionCapable": True, "CFBundleShortVersionString": "1.0.0"})
+                 info_plist={"NSHighResolutionCapable": True, "CFBundleShortVersionString": "1.1.0"})

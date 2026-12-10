@@ -101,6 +101,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .more-chips + .undo-chip { margin-left: 18px; }
 .hint { font-size: 14px; color: var(--band-muted); margin: 6px 0 0; }
 .toggles { display: flex; flex-wrap: wrap; gap: 8px; }
+.regions { margin-top: 8px; }
 .toggle { position: relative; }
 .toggle input { position: absolute; opacity: 0; }
 .toggle span { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; cursor: pointer; user-select: none;
@@ -300,7 +301,8 @@ main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
       <div class="f"><span class="f-title">From</span><div class="chips" data-key="home"></div></div>
       <div class="f"><span class="f-title">To</span><div class="chips" data-key="away"></div></div>
       <div class="f"><span class="f-title">Change planes at</span><div class="chips" data-key="hubs"></div>
-        <p class="hint">Type a city or airport, like London, and pick it from the list.</p></div>
+        <div class="toggles regions" role="group" aria-label="Add a region's hubs"></div>
+        <p class="hint">Pick a region to add its main and low-cost hubs, or type a city or airport, like London.</p></div>
     </fieldset>
     <fieldset>
       <legend>When</legend>
@@ -597,8 +599,36 @@ function chipInput(box, codes) {
     }
   });
   input.addEventListener("blur", () => { if (listFor === input) closeList(); });
+  box.add = add;  // splits on spaces and commas, skips codes already there
+  box.drop = codes => {  // chips are in box.codes order
+    [...box.querySelectorAll(".chip")].forEach((chip, i) => { if (codes.includes(box.codes[i])) chip.remove(); });
+    box.codes = box.codes.filter(c => !codes.includes(c));
+    box.dispatchEvent(new Event("change", { bubbles: true }));
+  };
   box.codes = [];
   add(codes.join(","));
+}
+
+/* Hub presets: main airline hubs first, then low-cost bases. Ticking one adds its codes as chips; unticking removes them. */
+const REGIONS = {
+  "Europe": "LHR CDG AMS FRA MUC MAD BCN FCO ZRH VIE CPH IST LIS DUB BRU STN LGW LTN MAN EDI BRS BGY BVA CRL EIN BUD KRK WMI GDN OTP AGP ALC PMI",
+  "South America": "GRU GIG VCP BSB BOG MDE LIM SCL EZE AEP PTY UIO",
+  "Asia + Australia": "DXB DOH AUH SIN HKG BKK DMK KUL ICN NRT HND KIX TPE PVG PEK CAN DEL BOM CGK MNL SYD MEL BNE PER AKL",
+  "North America": "ATL ORD DFW DEN LAX JFK EWR SFO SEA MIA IAH YYZ YVR YUL MEX CUN FLL MCO LAS BOS",
+};
+function regionToggles(box) {
+  const wrap = document.querySelector(".regions"), sync = [];
+  for (const [name, list] of Object.entries(REGIONS)) {
+    const codes = list.split(" "), label = document.createElement("label");
+    label.className = "toggle";
+    label.innerHTML = `<input type="checkbox"><span><svg class="i"><use href="#check"/></svg>${esc(name)}</span>`;
+    const cb = label.querySelector("input");
+    cb.onchange = () => cb.checked ? box.add(list) : box.drop(codes);
+    sync.push(() => cb.checked = codes.every(c => box.codes.includes(c)));
+    wrap.append(label);
+  }
+  const all = () => sync.forEach(f => f());
+  box.addEventListener("change", all); all();
 }
 
 /* ---- Settings in/out ---- */
@@ -606,6 +636,7 @@ const NUMS = ["max1", "max2", "conn", "workers", "adults", "checked", "bagfee"],
 function fill(s) {
   document.querySelectorAll(".chips").forEach(box => chipInput(box, s[box.dataset.key] || []));
   foldable(document.querySelector('.chips[data-key="hubs"]'));
+  regionToggles(document.querySelector('.chips[data-key="hubs"]'));
   [...NUMS, ...DATES].forEach(k => $(k).value = s[k]);
   BOOLS.forEach(k => $(k).checked = !!s[k]);
 }
